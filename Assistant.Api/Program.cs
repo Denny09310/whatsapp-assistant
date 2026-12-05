@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Globalization;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Options;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Server;
 using OpenAI;
@@ -10,19 +12,22 @@ using OpenAIChatClient = OpenAI.Chat.ChatClient;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var llmEndpoint = builder.Configuration["Llm:Endpoint"]
-    ?? "http://llama.cpp:8080/v1";
-var llmModel = builder.Configuration["Llm:Model"]
-    ?? "LFM3-OMNI";
-var llmApiKey = builder.Configuration["Llm:ApiKey"]
-    ?? "not-required";
+builder.Services.AddOptions<LlmOptions>()
+    .Bind(builder.Configuration.GetSection(LlmOptions.SectionName))
+    .ValidateDataAnnotations()
+    .Validate(
+        options => Uri.TryCreate(options.Endpoint, UriKind.Absolute, out var endpoint)
+            && (endpoint.Scheme == Uri.UriSchemeHttp || endpoint.Scheme == Uri.UriSchemeHttps),
+        "Llm:Endpoint must be an absolute HTTP or HTTPS URL.")
+    .ValidateOnStart();
 
-builder.Services.AddSingleton<IChatClient>(_ =>
+builder.Services.AddSingleton<IChatClient>(services =>
 {
+    var options = services.GetRequiredService<IOptions<LlmOptions>>().Value;
     var chatClient = new OpenAIChatClient(
-        llmModel,
-        new ApiKeyCredential(llmApiKey),
-        new OpenAIClientOptions { Endpoint = new Uri(llmEndpoint) });
+        options.Model,
+        new ApiKeyCredential(options.ApiKey),
+        new OpenAIClientOptions { Endpoint = new Uri(options.Endpoint) });
 
     return new FunctionInvokingChatClient(chatClient.AsIChatClient());
 });
