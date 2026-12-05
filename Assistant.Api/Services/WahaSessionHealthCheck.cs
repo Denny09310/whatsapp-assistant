@@ -1,6 +1,8 @@
 using System.Text.Json;
+
 using Assistant.Api.Options;
 using Assistant.Api.Services;
+
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 

@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text.Json;
+
 using Assistant.Api.Options;
+
 using Microsoft.Extensions.Options;
 
 namespace Assistant.Api.Services;

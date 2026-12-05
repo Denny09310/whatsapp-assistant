@@ -1,4 +1,5 @@
 using System.Text.Json;
+
 using Microsoft.Extensions.AI;
 
 namespace Assistant.Api.Services;
@@ -35,7 +36,7 @@ internal sealed class BoundedToolOutputFunction(
 }
 
 /// <summary>Thread-safe per-chat budget for tool result text.</summary>
-internal sealed class ToolOutputBudget
+internal sealed class ToolOutputBudget(int maximumCharacters)
 {
     private const string TruncatedNotice =
         "\n[Tool output shortened: per-request output limit reached.]";
@@ -43,13 +44,8 @@ internal sealed class ToolOutputBudget
         "Per-request tool output limit reached. Answer using the information already gathered.";
 
     private readonly object _sync = new();
-    private int _remainingCharacters;
+    private int _remainingCharacters = maximumCharacters - ExhaustedNotice.Length;
     private bool _noticeReturned;
-
-    public ToolOutputBudget(int maximumCharacters)
-    {
-        _remainingCharacters = maximumCharacters - ExhaustedNotice.Length;
-    }
 
     public bool IsExhausted
     {

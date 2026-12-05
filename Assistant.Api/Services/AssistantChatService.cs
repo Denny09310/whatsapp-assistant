@@ -1,6 +1,8 @@
 using Assistant.Api.Options;
+
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
+
 using ModelContextProtocol.Client;
 
 namespace Assistant.Api.Services;

@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
+
 using Assistant.Api.Options;
+
 using Microsoft.Extensions.Options;
 
 namespace Assistant.Api.Services;

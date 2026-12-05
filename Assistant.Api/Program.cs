@@ -1,12 +1,17 @@
+using System.ClientModel;
+
 using Assistant.Api.Extensions;
 using Assistant.Api.HealthChecks;
 using Assistant.Api.Options;
 using Assistant.Api.Services;
+
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
+
 using ModelContextProtocol.AspNetCore;
+
 using OpenAI;
-using System.ClientModel;
+
 using OpenAIChatClient = OpenAI.Chat.ChatClient;
 
 var builder = WebApplication.CreateBuilder(args);
