@@ -26,6 +26,8 @@ builder.Services.AddSingleton<IChatClient>(services =>
     };
 });
 builder.Services.AddSingleton<AssistantChatService>();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<WahaWebhookDeduplicator>();
 
 builder.Services.AddHttpClient<SearxngSearchService>((services, client) =>
 {

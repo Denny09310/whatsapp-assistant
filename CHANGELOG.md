@@ -12,6 +12,7 @@
 
 - Target local MCP endpoint in development
 - Truncate oversized inspected pages
+- Bound web research context usage
 
 ### 🚜 Refactor
 

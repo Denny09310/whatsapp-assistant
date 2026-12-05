@@ -60,6 +60,10 @@ internal static class AssistantOptionsServiceCollectionExtensions
                 options => options.ApiKey is null
                     || !options.ApiKey.Any(char.IsControl),
                 "Waha:ApiKey cannot contain control characters.")
+            .Validate(
+                options => options.WebhookSecret is null
+                    || !options.WebhookSecret.Any(char.IsControl),
+                "Waha:WebhookSecret cannot contain control characters.")
             .ValidateOnStart();
 
         return services;

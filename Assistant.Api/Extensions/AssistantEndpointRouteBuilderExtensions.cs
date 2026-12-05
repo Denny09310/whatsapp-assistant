@@ -15,6 +15,7 @@ internal static class AssistantEndpointRouteBuilderExtensions
         }
 
         app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+        app.MapWahaWebhookEndpoints();
 
         app.MapPost("/chat", async (
             ChatRequest request,

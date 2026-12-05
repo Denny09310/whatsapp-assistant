@@ -15,6 +15,9 @@ public sealed class WahaOptions
     /// <summary>The WAHA API key, when API key authentication is enabled.</summary>
     public string? ApiKey { get; set; }
 
+    /// <summary>The shared secret expected in the X-Webhook-Secret header.</summary>
+    public string? WebhookSecret { get; set; }
+
     /// <summary>The WAHA session used for outgoing messages.</summary>
     [Required]
     public string Session { get; set; } = "default";

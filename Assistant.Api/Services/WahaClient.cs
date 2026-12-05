@@ -33,6 +33,37 @@ public sealed class WahaClient(
         response.EnsureSuccessStatusCode();
     }
 
+    /// <summary>Shows the typing indicator in a WhatsApp chat.</summary>
+    /// <param name="chatId">The WAHA chat identifier.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public Task StartTypingAsync(
+        string chatId,
+        CancellationToken cancellationToken = default)
+        => SetPresenceAsync(chatId, "typing", cancellationToken);
+
+    /// <summary>Clears the typing indicator in a WhatsApp chat.</summary>
+    /// <param name="chatId">The WAHA chat identifier.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public Task StopTypingAsync(
+        string chatId,
+        CancellationToken cancellationToken = default)
+        => SetPresenceAsync(chatId, "paused", cancellationToken);
+
+    private async Task SetPresenceAsync(
+        string chatId,
+        string presence,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(chatId);
+
+        using var response = await httpClient.PostAsJsonAsync(
+            $"{Uri.EscapeDataString(_session)}/presence",
+            new PresenceRequest(chatId, presence),
+            cancellationToken);
+
+        response.EnsureSuccessStatusCode();
+    }
+
     private sealed record SendTextRequest(
         [property: JsonPropertyName("session")] string Session,
         [property: JsonPropertyName("chatId")] string ChatId,
@@ -40,4 +71,8 @@ public sealed class WahaClient(
         [property: JsonPropertyName("reply_to")]
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         string? ReplyTo);
+
+    private sealed record PresenceRequest(
+        [property: JsonPropertyName("chatId")] string ChatId,
+        [property: JsonPropertyName("presence")] string Presence);
 }
