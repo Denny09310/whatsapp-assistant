@@ -8,6 +8,7 @@
 - Add SearXNG search and page inspection tools
 - Add WAHA HTTP client
 - Automate WAHA assistant replies
+- Remove chat route and add health probes
 
 ### 🐛 Bug Fixes
 
@@ -21,6 +22,10 @@
 - Inject typed MCP options through assistant service
 - Move endpoint registrations to extension
 
+### 🎨 Styling
+
+- Code format
+
 ### ⚙️ Miscellaneous Tasks
 
 - Configure git-cliff and conventional commits
@@ -31,3 +36,4 @@
 - Updated model id
 - Merge web research tools into develop
 - Configure user secrets and regex generation
+- Merge WAHA assistant integration into develop

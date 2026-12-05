@@ -1,0 +1,103 @@
+services:
+  waha:
+    image: devlikeapro/waha:latest
+    container_name: waha
+    restart: unless-stopped
+    ports:
+      - "3000"
+    env_file:
+      - path: ../.env
+        required: false
+      - path: .env
+        required: false
+    volumes:
+      - waha_sessions:/app/.sessions
+      - ./waha/media:/app/.media
+
+  searxng:
+    container_name: searxng-core
+    image: docker.io/searxng/searxng:${SEARXNG_VERSION:-latest}
+    restart: always
+    ports:
+      - "8080"
+    env_file:
+      - path: ../.env
+        required: false
+      - path: .env
+        required: false
+    volumes:
+      - ./searxng/core-config/:/etc/searxng/:Z
+      - ./searxng/core-data:/var/cache/searxng/
+
+  valkey:
+    container_name: searxng-valkey
+    image: docker.io/valkey/valkey:9-alpine
+    restart: always
+    command:
+      - valkey-server
+      - --save
+      - "300"
+      - "1"
+      - --save
+      - "60"
+      - "1000"
+      - --loglevel
+      - warning
+    volumes:
+      - ./valkey/data:/data/
+
+  llama-cpp:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    container_name: llama-cpp
+    platform: linux/arm64
+    restart: unless-stopped
+    command:
+      - --hf-repo
+      - ${LLAMA_MODEL:-ggml-org/LFM3-Omni-2B-GGUF:Q8_0}
+      - --ctx-size
+      - "16384"
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --threads
+      - ${LLAMA_THREADS:-4}
+      - --parallel
+      - "1"
+    environment:
+      LLAMA_CACHE: /models
+    volumes:
+      - llama_models:/models
+
+  assistant-api:
+    image: whatsapp-assistant-api:local
+    container_name: whatsapp-assistant-api
+    platform: linux/arm64
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - waha
+      - searxng
+      - llama-cpp
+    ports:
+      - "8080"
+    env_file:
+      - path: ../.env
+        required: false
+      - path: .env
+        required: false
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      Llm__Endpoint: http://llama-cpp:8080/v1
+      Llm__Model: ${LLAMA_MODEL:-ggml-org/LFM3-Omni-2B-GGUF:Q8_0}
+      Llm__ApiKey: not-required
+      Mcp__Endpoint: http://localhost:8080/mcp
+      WebResearch__SearxngBaseUrl: http://searxng:8080
+      Waha__BaseUrl: http://waha:3000
+
+volumes:
+  waha_sessions:
+  llama_models:
