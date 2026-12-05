@@ -1,6 +1,6 @@
-using System.ComponentModel;
-using System.Globalization;
-using System.ComponentModel.DataAnnotations;
+using Assistant.Api.Contracts;
+using Assistant.Api.Options;
+using Assistant.Api.Tools;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Client;
@@ -9,6 +9,7 @@ using OpenAI;
 using System.ClientModel;
 using ModelContextProtocol.AspNetCore;
 using OpenAIChatClient = OpenAI.Chat.ChatClient;
+using ChatApiResponse = Assistant.Api.Contracts.ChatResponse;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -85,21 +86,9 @@ app.MapPost("/chat", async (
         new ChatOptions { Tools = [.. tools] },
         cancellationToken);
 
-    return Results.Ok(new ChatResponse(response.Text ?? string.Empty));
+    return Results.Ok(new ChatApiResponse(response.Text ?? string.Empty));
 });
 
 app.MapMcp("/mcp");
 
 app.Run();
-
-public sealed record ChatRequest(string Message);
-
-public sealed record ChatResponse(string Reply);
-
-[McpServerToolType]
-public static class DateTools
-{
-    [McpServerTool, Description("Gets the current date and time in UTC in ISO 8601 format.")]
-    public static string GetCurrentDate()
-        => DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture);
-}

@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 
+namespace Assistant.Api.Options;
+
 public sealed class LlmOptions
 {
     public const string SectionName = "Llm";
