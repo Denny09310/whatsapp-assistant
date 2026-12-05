@@ -1,3 +1,3 @@
 <Solution>
-  <Project Path="Assistant.Api/Assistant.Api.csproj" />
+  <Project Path="src/Assistant.Api/Assistant.Api.csproj" />
 </Solution>
