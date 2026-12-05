@@ -9,8 +9,10 @@ using OpenAI;
 using System.ClientModel;
 using ModelContextProtocol.AspNetCore;
 using OpenAIChatClient = OpenAI.Chat.ChatClient;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddOpenApi();
 
 builder.Services.AddOptions<LlmOptions>()
     .Bind(builder.Configuration.GetSection(LlmOptions.SectionName))
@@ -38,6 +40,12 @@ builder.Services.AddMcpServer()
     .WithToolsFromAssembly();
 
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference();
+}
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
