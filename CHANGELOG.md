@@ -14,3 +14,4 @@
 
 - Configure git-cliff and conventional commits
 - Enforce unused-code diagnostics
+- Configure local llama.cpp development model
