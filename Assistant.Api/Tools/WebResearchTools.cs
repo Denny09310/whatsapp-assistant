@@ -18,7 +18,7 @@ public static class WebResearchTools
     public static Task<string> SearchWeb(
         [Description("What to search for on the web.")] string query,
         SearxngSearchService searchService,
-        [Description("Number of results to return, from 1 to the configured maximum.")] int maxResults = 5,
+        [Description("Number of results to return, from 1 to the configured maximum.")] int maxResults = 3,
         CancellationToken cancellationToken = default)
         => searchService.SearchAsync(query, maxResults, cancellationToken);
 

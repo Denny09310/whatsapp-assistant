@@ -75,7 +75,9 @@ public sealed class SearxngSearchService(
                 {
                     title = Truncate(GetString(item, "title"), 300),
                     url = resultUri.AbsoluteUri,
-                    snippet = Truncate(GetString(item, "content"), 800),
+                    snippet = Truncate(
+                        GetString(item, "content"),
+                        _options.MaxSnippetCharacters),
                     engine = Truncate(GetString(item, "engine"), 80)
                 });
             }

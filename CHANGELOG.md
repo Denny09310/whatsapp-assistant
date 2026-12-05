@@ -6,6 +6,7 @@
 - Bind LLM client settings through typed options
 - Add Scalar API reference
 - Add SearXNG search and page inspection tools
+- Add WAHA HTTP client
 
 ### 🐛 Bug Fixes
 

@@ -10,49 +10,7 @@ using OpenAIChatClient = OpenAI.Chat.ChatClient;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
-
-builder.Services.AddOptions<LlmOptions>()
-    .Bind(builder.Configuration.GetSection(LlmOptions.SectionName))
-    .ValidateDataAnnotations()
-    .Validate(
-        options => Uri.TryCreate(options.Endpoint, UriKind.Absolute, out var endpoint)
-            && (endpoint.Scheme == Uri.UriSchemeHttp || endpoint.Scheme == Uri.UriSchemeHttps),
-        "Llm:Endpoint must be an absolute HTTP or HTTPS URL.")
-    .ValidateOnStart();
-
-builder.Services.AddOptions<McpOptions>()
-    .Bind(builder.Configuration.GetSection(McpOptions.SectionName))
-    .ValidateDataAnnotations()
-    .Validate(
-        options => Uri.TryCreate(options.Endpoint, UriKind.Absolute, out var endpoint)
-            && (endpoint.Scheme == Uri.UriSchemeHttp || endpoint.Scheme == Uri.UriSchemeHttps),
-        "Mcp:Endpoint must be an absolute HTTP or HTTPS URL.")
-    .ValidateOnStart();
-
-builder.Services.AddOptions<WebResearchOptions>()
-    .Bind(builder.Configuration.GetSection(WebResearchOptions.SectionName))
-    .ValidateDataAnnotations()
-    .Validate(
-        options => Uri.TryCreate(options.SearxngBaseUrl, UriKind.Absolute, out var endpoint)
-            && (endpoint.Scheme == Uri.UriSchemeHttp || endpoint.Scheme == Uri.UriSchemeHttps)
-            && string.IsNullOrWhiteSpace(endpoint.UserInfo),
-        "WebResearch:SearxngBaseUrl must be an absolute HTTP or HTTPS URL without user information.")
-    .ValidateOnStart();
-
-builder.Services.AddOptions<WahaOptions>()
-    .Bind(builder.Configuration.GetSection(WahaOptions.SectionName))
-    .ValidateDataAnnotations()
-    .Validate(
-        options => Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out var endpoint)
-            && (endpoint.Scheme == Uri.UriSchemeHttp || endpoint.Scheme == Uri.UriSchemeHttps)
-            && string.IsNullOrWhiteSpace(endpoint.UserInfo)
-            && string.IsNullOrWhiteSpace(endpoint.Query)
-            && string.IsNullOrWhiteSpace(endpoint.Fragment),
-        "Waha:BaseUrl must be an absolute HTTP or HTTPS URL without user information, query, or fragment.")
-    .Validate(
-        options => options.ApiKey is null || !options.ApiKey.Any(char.IsControl),
-        "Waha:ApiKey cannot contain control characters.")
-    .ValidateOnStart();
+builder.Services.AddAssistantOptions(builder.Configuration);
 
 builder.Services.AddSingleton<IChatClient>(services =>
 {
@@ -62,7 +20,10 @@ builder.Services.AddSingleton<IChatClient>(services =>
         new ApiKeyCredential(options.ApiKey),
         new OpenAIClientOptions { Endpoint = new Uri(options.Endpoint) });
 
-    return new FunctionInvokingChatClient(chatClient.AsIChatClient());
+    return new FunctionInvokingChatClient(chatClient.AsIChatClient())
+    {
+        MaximumIterationsPerRequest = options.MaxToolIterations
+    };
 });
 builder.Services.AddSingleton<AssistantChatService>();
 
