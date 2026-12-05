@@ -1,10 +1,8 @@
 using Assistant.Api.Contracts;
 using Assistant.Api.Options;
-using Assistant.Api.Tools;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Client;
-using ModelContextProtocol.Server;
 using OpenAI;
 using System.ClientModel;
 using ModelContextProtocol.AspNetCore;
