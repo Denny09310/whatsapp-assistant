@@ -1,4 +1,5 @@
 using Assistant.Api.Extensions;
+using Assistant.Api.HealthChecks;
 using Assistant.Api.Options;
 using Assistant.Api.Services;
 using Microsoft.Extensions.AI;
@@ -10,34 +11,9 @@ using OpenAIChatClient = OpenAI.Chat.ChatClient;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
-
-builder.Services.AddOptions<LlmOptions>()
-    .Bind(builder.Configuration.GetSection(LlmOptions.SectionName))
-    .ValidateDataAnnotations()
-    .Validate(
-        options => Uri.TryCreate(options.Endpoint, UriKind.Absolute, out var endpoint)
-            && (endpoint.Scheme == Uri.UriSchemeHttp || endpoint.Scheme == Uri.UriSchemeHttps),
-        "Llm:Endpoint must be an absolute HTTP or HTTPS URL.")
-    .ValidateOnStart();
-
-builder.Services.AddOptions<McpOptions>()
-    .Bind(builder.Configuration.GetSection(McpOptions.SectionName))
-    .ValidateDataAnnotations()
-    .Validate(
-        options => Uri.TryCreate(options.Endpoint, UriKind.Absolute, out var endpoint)
-            && (endpoint.Scheme == Uri.UriSchemeHttp || endpoint.Scheme == Uri.UriSchemeHttps),
-        "Mcp:Endpoint must be an absolute HTTP or HTTPS URL.")
-    .ValidateOnStart();
-
-builder.Services.AddOptions<WebResearchOptions>()
-    .Bind(builder.Configuration.GetSection(WebResearchOptions.SectionName))
-    .ValidateDataAnnotations()
-    .Validate(
-        options => Uri.TryCreate(options.SearxngBaseUrl, UriKind.Absolute, out var endpoint)
-            && (endpoint.Scheme == Uri.UriSchemeHttp || endpoint.Scheme == Uri.UriSchemeHttps)
-            && string.IsNullOrWhiteSpace(endpoint.UserInfo),
-        "WebResearch:SearxngBaseUrl must be an absolute HTTP or HTTPS URL without user information.")
-    .ValidateOnStart();
+builder.Services.AddAssistantOptions(builder.Configuration);
+builder.Services.AddHealthChecks()
+    .AddCheck<WahaSessionHealthCheck>("waha-session", tags: ["ready"]);
 
 builder.Services.AddSingleton<IChatClient>(services =>
 {
@@ -47,9 +23,14 @@ builder.Services.AddSingleton<IChatClient>(services =>
         new ApiKeyCredential(options.ApiKey),
         new OpenAIClientOptions { Endpoint = new Uri(options.Endpoint) });
 
-    return new FunctionInvokingChatClient(chatClient.AsIChatClient());
+    return new FunctionInvokingChatClient(chatClient.AsIChatClient())
+    {
+        MaximumIterationsPerRequest = options.MaxToolIterations
+    };
 });
 builder.Services.AddSingleton<AssistantChatService>();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<WahaWebhookDeduplicator>();
 
 builder.Services.AddHttpClient<SearxngSearchService>((services, client) =>
 {
@@ -68,6 +49,17 @@ builder.Services.AddHttpClient<PageInspectionService>((services, client) =>
     AllowAutoRedirect = false,
     UseProxy = false,
     ConnectCallback = PageInspectionService.ConnectToPublicAddressAsync
+});
+
+builder.Services.AddHttpClient<WahaClient>((services, client) =>
+{
+    var options = services.GetRequiredService<IOptions<WahaOptions>>().Value;
+    client.BaseAddress = new Uri($"{options.BaseUrl.TrimEnd('/')}/api/");
+
+    if (!string.IsNullOrWhiteSpace(options.ApiKey))
+    {
+        client.DefaultRequestHeaders.TryAddWithoutValidation("X-Api-Key", options.ApiKey);
+    }
 });
 
 builder.Services.AddMcpServer()

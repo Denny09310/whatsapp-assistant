@@ -6,11 +6,14 @@
 - Bind LLM client settings through typed options
 - Add Scalar API reference
 - Add SearXNG search and page inspection tools
+- Add WAHA HTTP client
+- Automate WAHA assistant replies
 
 ### 🐛 Bug Fixes
 
 - Target local MCP endpoint in development
 - Truncate oversized inspected pages
+- Bound web research context usage
 
 ### 🚜 Refactor
 
@@ -25,3 +28,6 @@
 - Configure local llama.cpp development model
 - Merge typed LLM options feature into develop
 - Merge endpoint registration extension into develop
+- Updated model id
+- Merge web research tools into develop
+- Configure user secrets and regex generation

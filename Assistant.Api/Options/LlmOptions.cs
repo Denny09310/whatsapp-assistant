@@ -19,4 +19,12 @@ public sealed class LlmOptions
     /// <summary>The API key, or a placeholder when the local endpoint does not require one.</summary>
     [Required]
     public string ApiKey { get; set; } = "not-required";
+
+    /// <summary>The maximum number of model/tool roundtrips for one chat request.</summary>
+    [Range(1, 10)]
+    public int MaxToolIterations { get; set; } = 4;
+
+    /// <summary>The maximum total number of characters returned by tools in one chat request.</summary>
+    [Range(1000, 10000)]
+    public int MaxToolOutputCharacters { get; set; } = 6000;
 }

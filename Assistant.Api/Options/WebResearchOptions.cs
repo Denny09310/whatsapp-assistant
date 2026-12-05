@@ -14,7 +14,11 @@ public sealed class WebResearchOptions
 
     /// <summary>The maximum number of results returned by one search.</summary>
     [Range(1, 10)]
-    public int MaxSearchResults { get; set; } = 5;
+    public int MaxSearchResults { get; set; } = 3;
+
+    /// <summary>The maximum number of characters returned for each search snippet.</summary>
+    [Range(100, 1000)]
+    public int MaxSnippetCharacters { get; set; } = 300;
 
     /// <summary>The maximum number of characters accepted in a search query.</summary>
     [Range(50, 2000)]
@@ -26,7 +30,7 @@ public sealed class WebResearchOptions
 
     /// <summary>The maximum extracted page text returned to the model.</summary>
     [Range(500, 50000)]
-    public int MaxPageCharacters { get; set; } = 12000;
+    public int MaxPageCharacters { get; set; } = 3500;
 
     /// <summary>The timeout, in seconds, for each web request.</summary>
     [Range(1, 60)]
