@@ -5,6 +5,7 @@
 - Add MEAI minimal API with date MCP tool
 - Bind LLM client settings through typed options
 - Add Scalar API reference
+- Add SearXNG search and page inspection tools
 
 ### 🐛 Bug Fixes
 
@@ -22,3 +23,4 @@
 - Enforce unused-code diagnostics
 - Configure local llama.cpp development model
 - Merge typed LLM options feature into develop
+- Merge endpoint registration extension into develop
