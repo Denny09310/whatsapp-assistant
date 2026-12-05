@@ -1,0 +1,12 @@
+#!/bin/sh
+
+commit_message=$(cat "$1")
+pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([[:alnum:]./_-]+\))?(!)?: .+'
+
+if ! printf '%s\n' "$commit_message" | grep -Eq "$pattern"; then
+    printf '%s\n' \
+        "Commit message must follow Conventional Commits:" \
+        "  <type>[optional scope][!]: <description>" \
+        "Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert." >&2
+    exit 1
+fi
