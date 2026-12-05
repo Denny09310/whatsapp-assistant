@@ -1,8 +1,8 @@
 using Assistant.Api.Contracts;
 using Assistant.Api.Options;
+using Assistant.Api.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
-using ModelContextProtocol.Client;
 using OpenAI;
 using System.ClientModel;
 using ModelContextProtocol.AspNetCore;
@@ -22,6 +22,15 @@ builder.Services.AddOptions<LlmOptions>()
         "Llm:Endpoint must be an absolute HTTP or HTTPS URL.")
     .ValidateOnStart();
 
+builder.Services.AddOptions<McpOptions>()
+    .Bind(builder.Configuration.GetSection(McpOptions.SectionName))
+    .ValidateDataAnnotations()
+    .Validate(
+        options => Uri.TryCreate(options.Endpoint, UriKind.Absolute, out var endpoint)
+            && (endpoint.Scheme == Uri.UriSchemeHttp || endpoint.Scheme == Uri.UriSchemeHttps),
+        "Mcp:Endpoint must be an absolute HTTP or HTTPS URL.")
+    .ValidateOnStart();
+
 builder.Services.AddSingleton<IChatClient>(services =>
 {
     var options = services.GetRequiredService<IOptions<LlmOptions>>().Value;
@@ -32,6 +41,7 @@ builder.Services.AddSingleton<IChatClient>(services =>
 
     return new FunctionInvokingChatClient(chatClient.AsIChatClient());
 });
+builder.Services.AddSingleton<AssistantChatService>();
 
 builder.Services.AddMcpServer()
     .WithHttpTransport(options =>
@@ -50,8 +60,7 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
 app.MapPost("/chat", async (
     ChatRequest request,
-    IChatClient chatClient,
-    IConfiguration configuration,
+    AssistantChatService assistant,
     CancellationToken cancellationToken) =>
 {
     if (string.IsNullOrWhiteSpace(request.Message))
@@ -59,32 +68,8 @@ app.MapPost("/chat", async (
         return Results.BadRequest(new { error = "Message is required." });
     }
 
-    var mcpEndpoint = configuration["Mcp:Endpoint"]
-        ?? "http://localhost:8080/mcp";
-    await using var mcpClient = await McpClient.CreateAsync(
-        new HttpClientTransport(new HttpClientTransportOptions
-        {
-            Endpoint = new Uri(mcpEndpoint),
-            TransportMode = HttpTransportMode.StreamableHttp
-        }),
-        cancellationToken: cancellationToken);
-
-    var tools = await mcpClient.ListToolsAsync(cancellationToken: cancellationToken);
-    var messages = new List<ChatMessage>
-    {
-        new(ChatRole.System, """
-            You are a helpful private family assistant. Answer clearly and concisely.
-            Use available tools when they are relevant. The current-date tool reports UTC.
-            """),
-        new(ChatRole.User, request.Message)
-    };
-
-    var response = await chatClient.GetResponseAsync(
-        messages,
-        new ChatOptions { Tools = [.. tools] },
-        cancellationToken);
-
-    return Results.Ok(new ChatApiResponse(response.Text ?? string.Empty));
+    var reply = await assistant.GetReplyAsync(request.Message, cancellationToken);
+    return Results.Ok(new ChatApiResponse(reply));
 });
 
 app.MapMcp("/mcp");

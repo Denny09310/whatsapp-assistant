@@ -13,6 +13,7 @@
 ### 🚜 Refactor
 
 - Organize API types by responsibility
+- Inject typed MCP options through assistant service
 
 ### ⚙️ Miscellaneous Tasks
 
