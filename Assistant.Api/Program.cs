@@ -39,6 +39,21 @@ builder.Services.AddOptions<WebResearchOptions>()
         "WebResearch:SearxngBaseUrl must be an absolute HTTP or HTTPS URL without user information.")
     .ValidateOnStart();
 
+builder.Services.AddOptions<WahaOptions>()
+    .Bind(builder.Configuration.GetSection(WahaOptions.SectionName))
+    .ValidateDataAnnotations()
+    .Validate(
+        options => Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out var endpoint)
+            && (endpoint.Scheme == Uri.UriSchemeHttp || endpoint.Scheme == Uri.UriSchemeHttps)
+            && string.IsNullOrWhiteSpace(endpoint.UserInfo)
+            && string.IsNullOrWhiteSpace(endpoint.Query)
+            && string.IsNullOrWhiteSpace(endpoint.Fragment),
+        "Waha:BaseUrl must be an absolute HTTP or HTTPS URL without user information, query, or fragment.")
+    .Validate(
+        options => options.ApiKey is null || !options.ApiKey.Any(char.IsControl),
+        "Waha:ApiKey cannot contain control characters.")
+    .ValidateOnStart();
+
 builder.Services.AddSingleton<IChatClient>(services =>
 {
     var options = services.GetRequiredService<IOptions<LlmOptions>>().Value;
@@ -68,6 +83,17 @@ builder.Services.AddHttpClient<PageInspectionService>((services, client) =>
     AllowAutoRedirect = false,
     UseProxy = false,
     ConnectCallback = PageInspectionService.ConnectToPublicAddressAsync
+});
+
+builder.Services.AddHttpClient<WahaClient>((services, client) =>
+{
+    var options = services.GetRequiredService<IOptions<WahaOptions>>().Value;
+    client.BaseAddress = new Uri($"{options.BaseUrl.TrimEnd('/')}/api/");
+
+    if (!string.IsNullOrWhiteSpace(options.ApiKey))
+    {
+        client.DefaultRequestHeaders.TryAddWithoutValidation("X-Api-Key", options.ApiKey);
+    }
 });
 
 builder.Services.AddMcpServer()

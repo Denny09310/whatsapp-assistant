@@ -25,3 +25,5 @@
 - Configure local llama.cpp development model
 - Merge typed LLM options feature into develop
 - Merge endpoint registration extension into develop
+- Updated model id
+- Merge web research tools into develop
