@@ -1,14 +1,12 @@
-using Assistant.Api.Contracts;
+using Assistant.Api.Extensions;
 using Assistant.Api.Options;
 using Assistant.Api.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
+using ModelContextProtocol.AspNetCore;
 using OpenAI;
 using System.ClientModel;
-using ModelContextProtocol.AspNetCore;
 using OpenAIChatClient = OpenAI.Chat.ChatClient;
-using ChatApiResponse = Assistant.Api.Contracts.ChatResponse;
-using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
@@ -49,29 +47,6 @@ builder.Services.AddMcpServer()
     .WithToolsFromAssembly();
 
 var app = builder.Build();
-
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-    app.MapScalarApiReference();
-}
-
-app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
-
-app.MapPost("/chat", async (
-    ChatRequest request,
-    AssistantChatService assistant,
-    CancellationToken cancellationToken) =>
-{
-    if (string.IsNullOrWhiteSpace(request.Message))
-    {
-        return Results.BadRequest(new { error = "Message is required." });
-    }
-
-    var reply = await assistant.GetReplyAsync(request.Message, cancellationToken);
-    return Results.Ok(new ChatApiResponse(reply));
-});
-
-app.MapMcp("/mcp");
+app.MapAssistantEndpoints();
 
 app.Run();
