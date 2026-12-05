@@ -6,6 +6,10 @@
 - Bind LLM client settings through typed options
 - Add Scalar API reference
 
+### 🐛 Bug Fixes
+
+- Target local MCP endpoint in development
+
 ### 🚜 Refactor
 
 - Organize API types by responsibility
