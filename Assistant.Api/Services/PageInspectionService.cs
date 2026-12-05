@@ -17,7 +17,7 @@ public sealed class PageInspectionService(
     private static readonly Regex Whitespace = new(@"\s+", RegexOptions.Compiled);
     private readonly WebResearchOptions _options = options.Value;
 
-    /// <summary>Reads a public HTTP(S) page and returns its title and text as JSON.</summary>
+    /// <summary>Reads a public HTTP(S) page and returns bounded text and truncation metadata as JSON.</summary>
     /// <param name="address">The absolute URL to inspect.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     public async Task<string> InspectAsync(
@@ -73,11 +73,11 @@ public sealed class PageInspectionService(
                     "The page response is not HTML or plain text.");
             }
 
-            var bytes = await ReadBoundedAsync(
+            var boundedContent = await ReadBoundedAsync(
                 response.Content,
                 _options.MaxPageBytes,
                 cancellationToken);
-            var source = Encoding.UTF8.GetString(bytes);
+            var source = Encoding.UTF8.GetString(boundedContent.Content);
 
             var title = string.Empty;
             string text;
@@ -100,16 +100,19 @@ public sealed class PageInspectionService(
             }
 
             text = Whitespace.Replace(text, " ").Trim();
+            var textTruncated = false;
             if (text.Length > _options.MaxPageCharacters)
             {
                 text = text[.._options.MaxPageCharacters];
+                textTruncated = true;
             }
 
             return JsonSerializer.Serialize(new
             {
                 url = currentUri.AbsoluteUri,
                 title = Whitespace.Replace(title ?? string.Empty, " ").Trim(),
-                content = text
+                content = text,
+                truncated = boundedContent.Truncated || textTruncated
             });
         }
     }
@@ -128,39 +131,40 @@ public sealed class PageInspectionService(
             && !uri.Host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase)
             && !uri.Host.EndsWith(".local", StringComparison.OrdinalIgnoreCase);
 
-    private static async Task<byte[]> ReadBoundedAsync(
+    private static async Task<BoundedContent> ReadBoundedAsync(
         HttpContent content,
         int maximumBytes,
         CancellationToken cancellationToken)
     {
-        if (content.Headers.ContentLength is > 0 and var contentLength
-            && contentLength > maximumBytes)
-        {
-            throw new InvalidOperationException("The page exceeds the download size limit.");
-        }
-
         await using var input = await content.ReadAsStreamAsync(cancellationToken);
         using var output = new MemoryStream();
         var buffer = new byte[81920];
+        var truncated = content.Headers.ContentLength > maximumBytes;
 
-        while (true)
+        while (output.Length < maximumBytes)
         {
-            var bytesRead = await input.ReadAsync(buffer, cancellationToken);
+            var remainingBytes = maximumBytes - (int)output.Length;
+            var bytesRead = await input.ReadAsync(
+                buffer.AsMemory(0, Math.Min(buffer.Length, remainingBytes)),
+                cancellationToken);
             if (bytesRead == 0)
             {
                 break;
             }
 
-            if (output.Length + bytesRead > maximumBytes)
-            {
-                throw new InvalidOperationException("The page exceeds the download size limit.");
-            }
-
             await output.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
         }
 
-        return output.ToArray();
+        if (!truncated && output.Length == maximumBytes)
+        {
+            var probe = new byte[1];
+            truncated = await input.ReadAsync(probe.AsMemory(), cancellationToken) > 0;
+        }
+
+        return new BoundedContent(output.ToArray(), truncated);
     }
+
+    private sealed record BoundedContent(byte[] Content, bool Truncated);
 
     internal static async ValueTask<Stream> ConnectToPublicAddressAsync(
         SocketsHttpConnectionContext context,

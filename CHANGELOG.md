@@ -10,6 +10,7 @@
 ### 🐛 Bug Fixes
 
 - Target local MCP endpoint in development
+- Truncate oversized inspected pages
 
 ### 🚜 Refactor
 
