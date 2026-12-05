@@ -7,6 +7,7 @@
 - Add Scalar API reference
 - Add SearXNG search and page inspection tools
 - Add WAHA HTTP client
+- Automate WAHA assistant replies
 
 ### 🐛 Bug Fixes
 

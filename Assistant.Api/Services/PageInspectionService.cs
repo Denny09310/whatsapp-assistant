@@ -3,18 +3,24 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+
 using AngleSharp.Html.Parser;
+
 using Assistant.Api.Options;
+
 using Microsoft.Extensions.Options;
 
 namespace Assistant.Api.Services;
 
 /// <summary>Fetches and extracts bounded text from public web pages.</summary>
-public sealed class PageInspectionService(
+public sealed partial class PageInspectionService(
     HttpClient httpClient,
     IOptions<WebResearchOptions> options)
 {
-    private static readonly Regex Whitespace = new(@"\s+", RegexOptions.Compiled);
+    [GeneratedRegex(@"\s+", RegexOptions.Compiled)]
+
+    private static partial Regex Whitespace { get; }
+
     private readonly WebResearchOptions _options = options.Value;
 
     /// <summary>Reads a public HTTP(S) page and returns bounded text and truncation metadata as JSON.</summary>
