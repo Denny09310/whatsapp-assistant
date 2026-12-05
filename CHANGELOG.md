@@ -14,9 +14,11 @@
 
 - Organize API types by responsibility
 - Inject typed MCP options through assistant service
+- Move endpoint registrations to extension
 
 ### ⚙️ Miscellaneous Tasks
 
 - Configure git-cliff and conventional commits
 - Enforce unused-code diagnostics
 - Configure local llama.cpp development model
+- Merge typed LLM options feature into develop
