@@ -29,6 +29,16 @@ builder.Services.AddOptions<McpOptions>()
         "Mcp:Endpoint must be an absolute HTTP or HTTPS URL.")
     .ValidateOnStart();
 
+builder.Services.AddOptions<WebResearchOptions>()
+    .Bind(builder.Configuration.GetSection(WebResearchOptions.SectionName))
+    .ValidateDataAnnotations()
+    .Validate(
+        options => Uri.TryCreate(options.SearxngBaseUrl, UriKind.Absolute, out var endpoint)
+            && (endpoint.Scheme == Uri.UriSchemeHttp || endpoint.Scheme == Uri.UriSchemeHttps)
+            && string.IsNullOrWhiteSpace(endpoint.UserInfo),
+        "WebResearch:SearxngBaseUrl must be an absolute HTTP or HTTPS URL without user information.")
+    .ValidateOnStart();
+
 builder.Services.AddSingleton<IChatClient>(services =>
 {
     var options = services.GetRequiredService<IOptions<LlmOptions>>().Value;
@@ -40,6 +50,25 @@ builder.Services.AddSingleton<IChatClient>(services =>
     return new FunctionInvokingChatClient(chatClient.AsIChatClient());
 });
 builder.Services.AddSingleton<AssistantChatService>();
+
+builder.Services.AddHttpClient<SearxngSearchService>((services, client) =>
+{
+    var options = services.GetRequiredService<IOptions<WebResearchOptions>>().Value;
+    client.BaseAddress = new Uri($"{options.SearxngBaseUrl.TrimEnd('/')}/");
+    client.Timeout = TimeSpan.FromSeconds(options.RequestTimeoutSeconds);
+});
+
+builder.Services.AddHttpClient<PageInspectionService>((services, client) =>
+{
+    var options = services.GetRequiredService<IOptions<WebResearchOptions>>().Value;
+    client.Timeout = TimeSpan.FromSeconds(options.RequestTimeoutSeconds);
+})
+.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+{
+    AllowAutoRedirect = false,
+    UseProxy = false,
+    ConnectCallback = PageInspectionService.ConnectToPublicAddressAsync
+});
 
 builder.Services.AddMcpServer()
     .WithHttpTransport(options =>
