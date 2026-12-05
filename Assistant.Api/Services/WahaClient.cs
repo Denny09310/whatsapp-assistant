@@ -49,6 +49,22 @@ public sealed class WahaClient(
         CancellationToken cancellationToken = default)
         => SetPresenceAsync(chatId, "paused", cancellationToken);
 
+    /// <summary>Gets the configured WAHA session status.</summary>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public async Task<string?> GetSessionStatusAsync(
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await httpClient.GetAsync(
+            $"sessions/{Uri.EscapeDataString(_session)}",
+            cancellationToken);
+
+        response.EnsureSuccessStatusCode();
+
+        var session = await response.Content.ReadFromJsonAsync<SessionResponse>(
+            cancellationToken: cancellationToken);
+        return session?.Status;
+    }
+
     private async Task SetPresenceAsync(
         string chatId,
         string presence,
@@ -75,4 +91,7 @@ public sealed class WahaClient(
     private sealed record PresenceRequest(
         [property: JsonPropertyName("chatId")] string ChatId,
         [property: JsonPropertyName("presence")] string Presence);
+
+    private sealed record SessionResponse(
+        [property: JsonPropertyName("status")] string? Status);
 }

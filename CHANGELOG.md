@@ -30,3 +30,4 @@
 - Merge endpoint registration extension into develop
 - Updated model id
 - Merge web research tools into develop
+- Configure user secrets and regex generation

@@ -1,5 +1,4 @@
-using Assistant.Api.Contracts;
-using Assistant.Api.Services;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Scalar.AspNetCore;
 
 namespace Assistant.Api.Extensions;
@@ -14,25 +13,23 @@ internal static class AssistantEndpointRouteBuilderExtensions
             app.MapScalarApiReference();
         }
 
-        app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
-        app.MapWahaWebhookEndpoints();
-
-        app.MapPost("/chat", async (
-            ChatRequest request,
-            AssistantChatService assistant,
-            CancellationToken cancellationToken) =>
+        app.MapHealthChecks("/health/live", new HealthCheckOptions
         {
-            if (string.IsNullOrWhiteSpace(request.Message))
-            {
-                return Results.BadRequest(new { error = "Message is required." });
-            }
-
-            var reply = await assistant.GetReplyAsync(request.Message, cancellationToken);
-            return Results.Ok(new ChatResponse(reply));
+            Predicate = _ => false
         });
+        app.MapHealthChecks("/health/ready", CreateReadinessHealthCheckOptions());
+        app.MapHealthChecks("/health", CreateReadinessHealthCheckOptions());
+
+        app.MapWahaWebhookEndpoints();
 
         app.MapMcp("/mcp");
 
         return app;
     }
+
+    private static HealthCheckOptions CreateReadinessHealthCheckOptions()
+        => new()
+        {
+            Predicate = healthCheck => healthCheck.Tags.Contains("ready")
+        };
 }

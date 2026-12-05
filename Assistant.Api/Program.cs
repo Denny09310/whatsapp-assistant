@@ -1,4 +1,5 @@
 using Assistant.Api.Extensions;
+using Assistant.Api.HealthChecks;
 using Assistant.Api.Options;
 using Assistant.Api.Services;
 using Microsoft.Extensions.AI;
@@ -11,6 +12,8 @@ using OpenAIChatClient = OpenAI.Chat.ChatClient;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddAssistantOptions(builder.Configuration);
+builder.Services.AddHealthChecks()
+    .AddCheck<WahaSessionHealthCheck>("waha-session", tags: ["ready"]);
 
 builder.Services.AddSingleton<IChatClient>(services =>
 {
