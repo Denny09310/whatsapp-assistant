@@ -1,9 +1,0 @@
-.git
-.vs
-**/bin
-**/obj
-**/.env
-**/.env.*
-deploy/waha
-deploy/searxng
-deploy/valkey

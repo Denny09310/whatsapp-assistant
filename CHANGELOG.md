@@ -9,6 +9,7 @@
 - Add WAHA HTTP client
 - Automate WAHA assistant replies
 - Remove chat route and add health probes
+- Add per-chat conversational context
 
 ### 🐛 Bug Fixes
 
@@ -37,3 +38,6 @@
 - Merge web research tools into develop
 - Configure user secrets and regex generation
 - Merge WAHA assistant integration into develop
+- Move API project under src
+- Merge conversation context feature
+- Remove Dockerfile container build
