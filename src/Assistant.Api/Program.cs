@@ -12,6 +12,8 @@ using ModelContextProtocol.AspNetCore;
 
 using OpenAI;
 
+using StackExchange.Redis;
+
 using OpenAIChatClient = OpenAI.Chat.ChatClient;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -37,6 +39,15 @@ builder.Services.AddSingleton<AssistantChatService>();
 builder.Services.AddSingleton<ConversationContextStore>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<WahaWebhookDeduplicator>();
+builder.Services.AddSingleton<IConnectionMultiplexer>(services =>
+{
+    var options = services.GetRequiredService<IOptions<TaskReminderOptions>>().Value;
+    return ConnectionMultiplexer.Connect(options.RedisConnectionString);
+});
+builder.Services.AddSingleton<ITaskReminderStore, ValkeyTaskReminderStore>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<TaskReminderService>();
+builder.Services.AddHostedService<ReminderDeliveryWorker>();
 
 builder.Services.AddHttpClient<SearxngSearchService>((services, client) =>
 {

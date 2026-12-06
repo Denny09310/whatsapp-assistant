@@ -40,3 +40,4 @@
 - Merge WAHA assistant integration into develop
 - Move API project under src
 - Merge conversation context feature
+- Remove Dockerfile container build

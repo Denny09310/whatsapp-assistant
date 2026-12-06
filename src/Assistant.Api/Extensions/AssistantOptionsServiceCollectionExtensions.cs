@@ -66,6 +66,39 @@ internal static class AssistantOptionsServiceCollectionExtensions
                 "Waha:WebhookSecret cannot contain control characters.")
             .ValidateOnStart();
 
+        services.AddOptions<TaskReminderOptions>()
+            .Bind(configuration.GetSection(TaskReminderOptions.SectionName))
+            .ValidateDataAnnotations()
+            .Validate(
+                options => !string.IsNullOrWhiteSpace(options.RedisConnectionString),
+                "TaskReminder:RedisConnectionString is required.")
+            .Validate(
+                options => IsKnownTimeZone(options.TimeZoneId),
+                "TaskReminder:TimeZoneId must identify a supported time zone.")
+            .ValidateOnStart();
+
         return services;
+    }
+
+    private static bool IsKnownTimeZone(string timeZoneId)
+    {
+        if (string.IsNullOrWhiteSpace(timeZoneId))
+        {
+            return false;
+        }
+
+        try
+        {
+            _ = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+            return true;
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            return false;
+        }
+        catch (InvalidTimeZoneException)
+        {
+            return false;
+        }
     }
 }
