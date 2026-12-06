@@ -1,17 +1,31 @@
 using System.ComponentModel;
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 using Microsoft.Extensions.AI;
 
 namespace Assistant.Api.Services;
 
-internal static class TaskReminderToolFactory
+internal static partial class TaskReminderToolFactory
 {
-    public static AIFunction[] Create(string chatId, TaskReminderService service)
+    [GeneratedRegex(
+        """^\s*(?:(?:hey|please|okay|ok|hi)[,\s!]+)*(?:(?:can|could|would)\s+you\s+)?(?:please\s+)?(?:(?:remind|reminf)\s+me|(?:set|create|schedule)\s+(?:a\s+)?reminder|remember\s+to|don't\s+let\s+me\s+forget|dont\s+let\s+me\s+forget|ping\s+me|notify\s+me)\b""",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    private static partial Regex ExplicitReminderRequest { get; }
+
+    public static AIFunction[] Create(
+        string chatId,
+        string currentUserMessage,
+        TaskReminderService service)
     {
-        var tools = new ChatTaskReminderTools(chatId, service);
-        return
-        [
+        var currentMessageRequestsReminder =
+            ExplicitReminderRequest.IsMatch(currentUserMessage);
+        var tools = new ChatTaskReminderTools(
+            chatId,
+            currentMessageRequestsReminder,
+            service);
+        var functions = new List<AIFunction>
+        {
             AIFunctionFactory.Create(
                 tools.AddTaskAsync,
                 "add_task",
@@ -27,27 +41,37 @@ internal static class TaskReminderToolFactory
             AIFunctionFactory.Create(
                 tools.DeleteTaskAsync,
                 "delete_task",
-                "Delete one of this chat's tasks using its task ID."),
-            AIFunctionFactory.Create(
+                "Delete one of this chat's tasks using its task ID.")
+        };
+
+        if (currentMessageRequestsReminder)
+        {
+            functions.Add(AIFunctionFactory.Create(
                 tools.CreateReminderAsync,
                 "create_reminder",
-                "Schedule a one-time reminder for a specific local date and time in this chat. Use create_reminder_in instead when the user gives a relative delay such as 'in 5 minutes'."),
-            AIFunctionFactory.Create(
+                "Schedule a one-time reminder for a specific local date and time in this chat. Use create_reminder_in instead when the user gives a relative delay such as 'in 5 minutes'."));
+            functions.Add(AIFunctionFactory.Create(
                 tools.CreateReminderInAsync,
                 "create_reminder_in",
-                "Schedule a one-time reminder after a relative number of minutes from now. Use this for requests such as 'in 1 minute' or 'in 5 minutes'; pass the number of minutes directly without calculating a clock time."),
-            AIFunctionFactory.Create(
-                tools.ListRemindersAsync,
-                "list_reminders",
-                "List upcoming reminders belonging to this WhatsApp chat."),
-            AIFunctionFactory.Create(
-                tools.CancelReminderAsync,
-                "cancel_reminder",
-                "Cancel one of this chat's reminders using its reminder ID.")
-        ];
+                "Schedule a one-time reminder after a relative number of minutes from now. Use this for requests such as 'in 1 minute' or 'in 5 minutes'; pass the number of minutes directly without calculating a clock time."));
+        }
+
+        functions.Add(AIFunctionFactory.Create(
+            tools.ListRemindersAsync,
+            "list_reminders",
+            "List upcoming reminders belonging to this WhatsApp chat."));
+        functions.Add(AIFunctionFactory.Create(
+            tools.CancelReminderAsync,
+            "cancel_reminder",
+            "Cancel one of this chat's reminders using its reminder ID."));
+
+        return [.. functions];
     }
 
-    private sealed class ChatTaskReminderTools(string chatId, TaskReminderService service)
+    private sealed class ChatTaskReminderTools(
+        string chatId,
+        bool currentMessageRequestsReminder,
+        TaskReminderService service)
     {
         [Description("The task title. Keep it concise and preserve the user's wording.")]
         public async Task<string> AddTaskAsync(
@@ -103,6 +127,11 @@ internal static class TaskReminderToolFactory
             string localDateTime,
             CancellationToken cancellationToken)
         {
+            if (!currentMessageRequestsReminder)
+            {
+                return "No reminder was scheduled. The latest user message is not an explicit reminder request.";
+            }
+
             try
             {
                 var reminder = await service.CreateReminderAsync(
@@ -127,6 +156,11 @@ internal static class TaskReminderToolFactory
             int minutesFromNow,
             CancellationToken cancellationToken)
         {
+            if (!currentMessageRequestsReminder)
+            {
+                return "No reminder was scheduled. The latest user message is not an explicit reminder request.";
+            }
+
             try
             {
                 var reminder = await service.CreateReminderInAsync(

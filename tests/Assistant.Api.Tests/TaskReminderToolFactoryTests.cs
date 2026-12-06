@@ -16,7 +16,10 @@ public sealed class TaskReminderToolFactoryTests
             Microsoft.Extensions.Options.Options.Create(new TaskReminderOptions()),
             TimeProvider.System);
 
-        var tools = TaskReminderToolFactory.Create("trusted-chat-id", service);
+        var tools = TaskReminderToolFactory.Create(
+            "trusted-chat-id",
+            "Remind me to buy milk tomorrow",
+            service);
         var addTaskTool = tools.Single(tool => tool.Name == "add_task");
         var schema = addTaskTool.JsonSchema.GetRawText();
 
@@ -33,7 +36,10 @@ public sealed class TaskReminderToolFactoryTests
             Microsoft.Extensions.Options.Options.Create(new TaskReminderOptions()),
             TimeProvider.System);
 
-        var tool = TaskReminderToolFactory.Create("trusted-chat-id", service)
+        var tool = TaskReminderToolFactory.Create(
+                "trusted-chat-id",
+                "Remind me to drink water in 5 minutes",
+                service)
             .Single(candidate => candidate.Name == "create_reminder_in");
         var schema = tool.JsonSchema.GetRawText();
 
@@ -49,7 +55,10 @@ public sealed class TaskReminderToolFactoryTests
             store,
             Microsoft.Extensions.Options.Options.Create(new TaskReminderOptions()),
             TimeProvider.System);
-        var addTaskTool = TaskReminderToolFactory.Create("trusted-chat-id", service)
+        var addTaskTool = TaskReminderToolFactory.Create(
+                "trusted-chat-id",
+                "Add a task to buy milk",
+                service)
             .Single(tool => tool.Name == "add_task");
 
         await addTaskTool.InvokeAsync(
@@ -70,7 +79,10 @@ public sealed class TaskReminderToolFactoryTests
             store,
             Microsoft.Extensions.Options.Options.Create(new TaskReminderOptions()),
             TimeProvider.System);
-        var tool = TaskReminderToolFactory.Create("trusted-chat-id", service)
+        var tool = TaskReminderToolFactory.Create(
+                "trusted-chat-id",
+                "Remind me to drink water in 5 minutes",
+                service)
             .Single(candidate => candidate.Name == "create_reminder_in");
 
         await tool.InvokeAsync(new AIFunctionArguments(new Dictionary<string, object?>
@@ -82,6 +94,23 @@ public sealed class TaskReminderToolFactoryTests
         Assert.AreEqual("trusted-chat-id", store.LastChatId);
         Assert.IsNotNull(store.LastReminder);
         Assert.AreEqual(TimeSpan.FromMinutes(5), store.LastReminder.DueAtUtc - store.LastReminder.CreatedAtUtc);
+    }
+
+    [TestMethod]
+    public void ReminderCreationTools_AcknowledgementDoesNotExposeCreationTools()
+    {
+        var store = new UnusedTaskReminderStore();
+        var service = new TaskReminderService(
+            store,
+            Microsoft.Extensions.Options.Options.Create(new TaskReminderOptions()),
+            TimeProvider.System);
+        var tools = TaskReminderToolFactory.Create(
+            "trusted-chat-id",
+            "Okay, I'll remind you in 20 minutes.",
+            service);
+
+        Assert.IsFalse(tools.Any(candidate => candidate.Name is "create_reminder" or "create_reminder_in"));
+        Assert.IsNull(store.LastReminder);
     }
 
     private sealed class UnusedTaskReminderStore : ITaskReminderStore
