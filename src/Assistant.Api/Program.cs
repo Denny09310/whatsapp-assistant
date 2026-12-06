@@ -47,6 +47,7 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(services =>
 builder.Services.AddSingleton<ITaskReminderStore, ValkeyTaskReminderStore>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<TaskReminderService>();
+builder.Services.AddHostedService<ReminderDeliveryWorker>();
 
 builder.Services.AddHttpClient<SearxngSearchService>((services, client) =>
 {
