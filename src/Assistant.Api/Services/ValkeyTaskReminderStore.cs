@@ -195,7 +195,7 @@ internal sealed class ValkeyTaskReminderStore(IConnectionMultiplexer connection)
             throw new ArgumentOutOfRangeException(nameof(leaseDuration));
         }
 
-        var result = (RedisResult[]?)await Database.ScriptEvaluateAsync(
+        var claimResult = await Database.ScriptEvaluateAsync(
             ClaimScript,
             [DueKey, LeasedKey],
             [
@@ -203,6 +203,12 @@ internal sealed class ValkeyTaskReminderStore(IConnectionMultiplexer connection)
                 (long)leaseDuration.TotalMilliseconds,
                 ReminderHashPrefix
             ]);
+        if (claimResult.IsNull)
+        {
+            return null;
+        }
+
+        var result = (RedisResult[]?)claimResult;
         if (result is not { Length: 3 })
         {
             return null;
