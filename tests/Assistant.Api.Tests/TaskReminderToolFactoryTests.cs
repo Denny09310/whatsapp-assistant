@@ -1,6 +1,8 @@
 using Assistant.Api.Options;
 using Assistant.Api.Services;
 
+using Microsoft.Extensions.AI;
+
 using Microsoft.Extensions.Options;
 
 namespace Assistant.Api.Tests;
@@ -25,10 +27,38 @@ public sealed class TaskReminderToolFactoryTests
         Assert.IsFalse(schema.Contains("chatId", StringComparison.OrdinalIgnoreCase));
     }
 
+    [TestMethod]
+    public async Task AddTaskTool_UsesServerBoundChatId()
+    {
+        var store = new UnusedTaskReminderStore();
+        var service = new TaskReminderService(
+            store,
+            Microsoft.Extensions.Options.Options.Create(new TaskReminderOptions()),
+            TimeProvider.System);
+        var addTaskTool = TaskReminderToolFactory.Create("trusted-chat-id", service)
+            .Single(tool => tool.Name == "add_task");
+
+        await addTaskTool.InvokeAsync(
+            new AIFunctionArguments(new Dictionary<string, object?>
+            {
+                ["title"] = "buy milk"
+            }));
+
+        Assert.AreEqual("trusted-chat-id", store.LastChatId);
+        Assert.AreEqual("buy milk", store.LastTask?.Title);
+    }
+
     private sealed class UnusedTaskReminderStore : ITaskReminderStore
     {
+        public string? LastChatId { get; private set; }
+        public AssistantTaskRecord? LastTask { get; private set; }
+
         public Task AddTaskAsync(string chatId, AssistantTaskRecord task, CancellationToken cancellationToken)
-            => throw new NotImplementedException();
+        {
+            LastChatId = chatId;
+            LastTask = task;
+            return Task.CompletedTask;
+        }
 
         public Task<IReadOnlyList<AssistantTaskRecord>> ListTasksAsync(string chatId, CancellationToken cancellationToken)
             => throw new NotImplementedException();
