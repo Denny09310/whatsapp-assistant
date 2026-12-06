@@ -3,8 +3,6 @@ using Assistant.Api.Services;
 
 using Microsoft.Extensions.AI;
 
-using Microsoft.Extensions.Options;
-
 namespace Assistant.Api.Tests;
 
 [TestClass]

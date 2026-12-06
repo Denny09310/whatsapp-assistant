@@ -1,8 +1,6 @@
 using Assistant.Api.Options;
 using Assistant.Api.Services;
 
-using Microsoft.Extensions.Options;
-
 namespace Assistant.Api.Tests;
 
 [TestClass]

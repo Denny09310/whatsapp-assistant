@@ -1,6 +1,6 @@
-using Assistant.Api.Options;
-
 using System.Globalization;
+
+using Assistant.Api.Options;
 
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
