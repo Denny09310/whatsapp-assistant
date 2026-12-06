@@ -13,6 +13,7 @@ internal sealed record AssistantReminderRecord(
     DateTimeOffset DueAtUtc);
 
 internal sealed record ReminderDeliveryLease(
+    string ChatId,
     AssistantReminderRecord Reminder,
     DateTimeOffset LeaseExpiresAtUtc);
 
