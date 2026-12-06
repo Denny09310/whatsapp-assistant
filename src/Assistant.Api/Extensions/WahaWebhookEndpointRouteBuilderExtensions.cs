@@ -80,6 +80,7 @@ internal static class WahaWebhookEndpointRouteBuilderExtensions
                 }
 
                 var reply = await assistant.GetReplyAsync(
+                    message.From,
                     message.Body,
                     cancellationToken);
 

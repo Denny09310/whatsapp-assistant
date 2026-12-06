@@ -34,6 +34,7 @@ builder.Services.AddSingleton<IChatClient>(services =>
     };
 });
 builder.Services.AddSingleton<AssistantChatService>();
+builder.Services.AddSingleton<ConversationContextStore>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<WahaWebhookDeduplicator>();
 
