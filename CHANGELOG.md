@@ -37,3 +37,4 @@
 - Merge web research tools into develop
 - Configure user secrets and regex generation
 - Merge WAHA assistant integration into develop
+- Move API project under src
