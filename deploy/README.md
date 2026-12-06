@@ -24,6 +24,19 @@ There is no `docker compose push` step. The llama.cpp model is downloaded on
 first start and cached in the `llama_models` volume. The 16K context and Q8_0
 quantization are configured for the Raspberry Pi deployment.
 
+Tasks and one-time reminders are stored in the existing Valkey service, so they
+survive assistant API restarts. Reminder times default to UTC. To interpret
+times in another zone, set `TaskReminder__TimeZoneId` in the Compose
+environment (for example, in the `.env` file used by Compose):
+
+```dotenv
+TaskReminder__TimeZoneId=Europe/Rome
+```
+
+Use a time-zone ID supported by the .NET runtime. Daylight-saving times that
+are skipped or occur twice are rejected so a reminder is never silently
+scheduled for an unintended instant.
+
 WAHA, SearXNG, and the assistant API are published on randomly assigned host
 ports, so they won't require specific ports on the Raspberry Pi. Find the
 assigned ports with:
