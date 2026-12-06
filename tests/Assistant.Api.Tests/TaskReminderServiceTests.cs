@@ -120,6 +120,45 @@ public sealed class TaskReminderServiceTests
     }
 
     [TestMethod]
+    public async Task CreateReminderIn_OneMinute_SchedulesOneMinuteFromCurrentTime()
+    {
+        var service = CreateService(new InMemoryTaskReminderStore());
+
+        var reminder = await service.CreateReminderInAsync(
+            "chat-one",
+            "drink water",
+            1,
+            default);
+
+        Assert.AreEqual(CurrentTime.AddMinutes(1), reminder.DueAtUtc);
+    }
+
+    [TestMethod]
+    public async Task CreateReminderIn_FiveMinutes_SchedulesFiveMinutesFromCurrentTime()
+    {
+        var service = CreateService(new InMemoryTaskReminderStore());
+
+        var reminder = await service.CreateReminderInAsync(
+            "chat-one",
+            "drink water",
+            5,
+            default);
+
+        Assert.AreEqual(CurrentTime.AddMinutes(5), reminder.DueAtUtc);
+    }
+
+    [TestMethod]
+    public async Task CreateReminderIn_NonpositiveDelay_ThrowsArgumentOutOfRangeException()
+    {
+        var service = CreateService(new InMemoryTaskReminderStore());
+
+        await Assert.ThrowsExactlyAsync<ArgumentOutOfRangeException>(
+            () => service.CreateReminderInAsync("chat-one", "drink water", 0, default));
+        await Assert.ThrowsExactlyAsync<ArgumentOutOfRangeException>(
+            () => service.CreateReminderInAsync("chat-one", "drink water", -1, default));
+    }
+
+    [TestMethod]
     public async Task CreateReminder_ConfiguredTimeZone_ConvertsLocalTimeToUtc()
     {
         var service = CreateService(

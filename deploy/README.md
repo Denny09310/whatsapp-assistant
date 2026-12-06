@@ -24,6 +24,15 @@ There is no `docker compose push` step. The llama.cpp model is downloaded on
 first start and cached in the `llama_models` volume. The 16K context and Q8_0
 quantization are configured for the Raspberry Pi deployment.
 
+The llama.cpp server is started with `--jinja`, which is required for LFM3's
+XML-style tool calls to be parsed as OpenAI-compatible function calls. If you
+run the local development model separately, start its server with `--jinja` as
+well (and `--reasoning off` for LFM3-Omni). For example:
+
+```sh
+llama serve -hf LiquidAI/LFM3-Omni-2B-GGUF:Q4_K_M --reasoning off --jinja --port 9931
+```
+
 Tasks and one-time reminders are stored in the existing Valkey service, so they
 survive assistant API restarts. Reminder times default to UTC. To interpret
 times in another zone, set `TaskReminder__TimeZoneId` in the Compose

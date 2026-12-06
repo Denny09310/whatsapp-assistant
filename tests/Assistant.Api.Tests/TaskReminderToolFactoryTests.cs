@@ -20,8 +20,24 @@ public sealed class TaskReminderToolFactoryTests
         var addTaskTool = tools.Single(tool => tool.Name == "add_task");
         var schema = addTaskTool.JsonSchema.GetRawText();
 
-        Assert.AreEqual(7, tools.Length);
+        Assert.AreEqual(8, tools.Length);
         StringAssert.Contains(schema, "title");
+        Assert.IsFalse(schema.Contains("chatId", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [TestMethod]
+    public void CreateReminderInTool_ExposesIntegerDelayNotChatIdentity()
+    {
+        var service = new TaskReminderService(
+            new UnusedTaskReminderStore(),
+            Microsoft.Extensions.Options.Options.Create(new TaskReminderOptions()),
+            TimeProvider.System);
+
+        var tool = TaskReminderToolFactory.Create("trusted-chat-id", service)
+            .Single(candidate => candidate.Name == "create_reminder_in");
+        var schema = tool.JsonSchema.GetRawText();
+
+        StringAssert.Contains(schema, "minutesFromNow");
         Assert.IsFalse(schema.Contains("chatId", StringComparison.OrdinalIgnoreCase));
     }
 
@@ -46,10 +62,33 @@ public sealed class TaskReminderToolFactoryTests
         Assert.AreEqual("buy milk", store.LastTask?.Title);
     }
 
+    [TestMethod]
+    public async Task CreateReminderInTool_ForwardsExactRequestedMinutes()
+    {
+        var store = new UnusedTaskReminderStore();
+        var service = new TaskReminderService(
+            store,
+            Microsoft.Extensions.Options.Options.Create(new TaskReminderOptions()),
+            TimeProvider.System);
+        var tool = TaskReminderToolFactory.Create("trusted-chat-id", service)
+            .Single(candidate => candidate.Name == "create_reminder_in");
+
+        await tool.InvokeAsync(new AIFunctionArguments(new Dictionary<string, object?>
+        {
+            ["text"] = "drink water",
+            ["minutesFromNow"] = 5
+        }));
+
+        Assert.AreEqual("trusted-chat-id", store.LastChatId);
+        Assert.IsNotNull(store.LastReminder);
+        Assert.AreEqual(TimeSpan.FromMinutes(5), store.LastReminder.DueAtUtc - store.LastReminder.CreatedAtUtc);
+    }
+
     private sealed class UnusedTaskReminderStore : ITaskReminderStore
     {
         public string? LastChatId { get; private set; }
         public AssistantTaskRecord? LastTask { get; private set; }
+        public AssistantReminderRecord? LastReminder { get; private set; }
 
         public Task AddTaskAsync(string chatId, AssistantTaskRecord task, CancellationToken cancellationToken)
         {
@@ -68,7 +107,11 @@ public sealed class TaskReminderToolFactoryTests
             => throw new NotImplementedException();
 
         public Task AddReminderAsync(string chatId, AssistantReminderRecord reminder, CancellationToken cancellationToken)
-            => throw new NotImplementedException();
+        {
+            LastChatId = chatId;
+            LastReminder = reminder;
+            return Task.CompletedTask;
+        }
 
         public Task<IReadOnlyList<AssistantReminderRecord>> ListRemindersAsync(string chatId, CancellationToken cancellationToken)
             => throw new NotImplementedException();

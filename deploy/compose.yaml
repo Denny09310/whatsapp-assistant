@@ -57,6 +57,9 @@ services:
       - stack.env
       
     command:
+      - --jinja
+      - --reasoning
+      - "off"
       - --hf-repo
       - ${LLAMA_MODEL:-ggml-org/LFM3-Omni-2B-GGUF:Q4_K_M}
       - --hf-token

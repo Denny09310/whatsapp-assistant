@@ -31,7 +31,11 @@ internal static class TaskReminderToolFactory
             AIFunctionFactory.Create(
                 tools.CreateReminderAsync,
                 "create_reminder",
-                "Schedule a one-time reminder in this chat using its local time zone."),
+                "Schedule a one-time reminder for a specific local date and time in this chat. Use create_reminder_in instead when the user gives a relative delay such as 'in 5 minutes'."),
+            AIFunctionFactory.Create(
+                tools.CreateReminderInAsync,
+                "create_reminder_in",
+                "Schedule a one-time reminder after a relative number of minutes from now. Use this for requests such as 'in 1 minute' or 'in 5 minutes'; pass the number of minutes directly without calculating a clock time."),
             AIFunctionFactory.Create(
                 tools.ListRemindersAsync,
                 "list_reminders",
@@ -109,6 +113,28 @@ internal static class TaskReminderToolFactory
                 return $"Reminder [{reminder.Id:N}] scheduled for "
                     + reminder.DueAtUtc.ToString("u", CultureInfo.InvariantCulture)
                     + " UTC.";
+            }
+            catch (ArgumentException exception)
+            {
+                return exception.Message;
+            }
+        }
+
+        [Description("The reminder text, for example 'drink water'.")]
+        public async Task<string> CreateReminderInAsync(
+            string text,
+            [Description("The exact positive number of minutes from now requested by the user. For example, for 'in 5 minutes' pass 5; do not convert it to a clock time.")]
+            int minutesFromNow,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                var reminder = await service.CreateReminderInAsync(
+                    chatId,
+                    text,
+                    minutesFromNow,
+                    cancellationToken);
+                return $"Reminder [{reminder.Id:N}] scheduled in {minutesFromNow} minute(s).";
             }
             catch (ArgumentException exception)
             {

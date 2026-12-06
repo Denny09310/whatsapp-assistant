@@ -12,6 +12,7 @@ internal sealed class TaskReminderService(
     TimeProvider timeProvider)
 {
     private const int MaximumTextLength = 300;
+    private const int MaximumReminderDelayMinutes = 365 * 24 * 60;
     private const string LocalDateTimeFormat = "yyyy-MM-dd'T'HH:mm";
     private readonly TimeZoneInfo _timeZone =
         TimeZoneInfo.FindSystemTimeZoneById(options.Value.TimeZoneId);
@@ -123,14 +124,36 @@ internal sealed class TaskReminderService(
                 nameof(localDateTime));
         }
 
-        var reminder = new AssistantReminderRecord(
-            Guid.NewGuid(),
+        return await StoreReminderAsync(
+            chatId,
             normalizedText,
             nowUtc,
-            dueAtUtc);
+            dueAtUtc,
+            cancellationToken);
+    }
 
-        await store.AddReminderAsync(chatId, reminder, cancellationToken);
-        return reminder;
+    public async Task<AssistantReminderRecord> CreateReminderInAsync(
+        string chatId,
+        string text,
+        int minutesFromNow,
+        CancellationToken cancellationToken)
+    {
+        ValidateChatId(chatId);
+        var normalizedText = ValidateText(text, nameof(text));
+        if (minutesFromNow is < 1 or > MaximumReminderDelayMinutes)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(minutesFromNow),
+                $"Reminder delay must be between 1 and {MaximumReminderDelayMinutes} minutes.");
+        }
+
+        var nowUtc = timeProvider.GetUtcNow();
+        return await StoreReminderAsync(
+            chatId,
+            normalizedText,
+            nowUtc,
+            nowUtc.AddMinutes(minutesFromNow),
+            cancellationToken);
     }
 
     public async Task<IReadOnlyList<AssistantReminderRecord>> ListRemindersAsync(
@@ -153,6 +176,22 @@ internal sealed class TaskReminderService(
         return Guid.TryParse(reminderId, out var parsedId)
             ? store.CancelReminderAsync(chatId, parsedId, cancellationToken)
             : Task.FromResult(false);
+    }
+
+    private async Task<AssistantReminderRecord> StoreReminderAsync(
+        string chatId,
+        string text,
+        DateTimeOffset createdAtUtc,
+        DateTimeOffset dueAtUtc,
+        CancellationToken cancellationToken)
+    {
+        var reminder = new AssistantReminderRecord(
+            Guid.NewGuid(),
+            text,
+            createdAtUtc,
+            dueAtUtc);
+        await store.AddReminderAsync(chatId, reminder, cancellationToken);
+        return reminder;
     }
 
     private static string ValidateText(string value, string parameterName)
